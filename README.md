@@ -165,41 +165,95 @@ If TALON is accepted for real-world deployment, the system will be further train
 
 # FACE VERIFICATION | MODULE 4
 <p align="center">
+<src="https://github.com/deepinsight/insightface">
+<img width="1098" height="442" alt="image" src="https://github.com/user-attachments/assets/968ecb43-3db6-47a1-886f-4adcd7bc7105" />
+![Uploading image.png…]()
 
+**Status:** The face module is being migrated to a fully local, open-source engine built on [InsightFace](https://github.com/deepinsight/insightface). This section describes the target design. Update the status when the code lands.
 
-</p>
-Purpose. Module 4 detects the face on the document, captures the live face, checks that the live face is real, and compares the two. It does this entirely inside the checkpoint network. No image, face crop, embedding or score is sent to any cloud service.
+Module 4 detects the face on the document, captures the live face, checks that it is a real person, and compares the two. In the target design, all processing happens inside the checkpoint network and no image, crop, embedding or score leaves it.
 
-Pipeline (each stage writes its own result to the session evidence record):
+## Migration from AWS Rekognition to InsightFace
 
-Quality gate. Reject frames that are blurry, occluded, too small or poorly lit. Ask the officer to recapture instead of guessing.
+| Function | Prototype (AWS) | Target (local, open source) |
+|---|---|---|
+| Face detection | Rekognition `DetectFaces` | InsightFace SCRFD detector with 5-point landmarks |
+| Face comparison | Rekognition `CompareFaces` (similarity 0-100) | InsightFace ArcFace 512-d embeddings, cosine similarity, threshold calibrated on our own document-versus-live pairs |
+| Liveness | Not covered by the prototype call path | InsightFace RGB liveness addon (to be validated), with MiniFASNet as fallback; separate gate before comparison |
+| Media storage | S3 staging | Self-hosted MinIO / encrypted local storage |
+| Runtime | AWS-hosted API over the internet | ONNX Runtime on the local CPU or GPU node, no outbound network |
+| Data leaving the network | Images sent to AWS | None |
 
-Face detection and alignment. Run SCRFD (InsightFace buffalo_l) on both the document scan and the live frame. Align each face using its five landmarks.
+TALON is built on InsightFace's open-source detection and recognition work (SCRFD, ArcFace). We evaluate InsightFace's self-hosted server as an alternative to running the library directly inside our backend.
 
-Liveness (presentation-attack detection). Run a MiniFASNet-based model on the live capture. If it fails, the session stops here and no comparison is run.
+## Pipeline
 
-Embedding and comparison. Extract 512-dimensional ArcFace embeddings from both faces and compute cosine similarity. Apply a threshold calibrated per document type.
+Each stage writes its own result to the session evidence record.
 
-Output. Return a similarity score, a liveness score and a confidence band (match / review / mismatch). The officer sees them as separate signals.
+1. **Quality gate:** reject blurry, occluded, small or poorly lit frames and ask for a recapture.
+2. **Detection and alignment:** SCRFD (InsightFace `buffalo_l`) on the document scan and the live frame, aligned using five landmarks.
+3. **Liveness (presentation-attack detection):** run on the live capture before any comparison. If it fails, the session stops and no comparison runs.
+4. **Embedding and comparison:** 512-d ArcFace embeddings, cosine similarity, threshold calibrated per document type.
+5. **Output:** similarity score, liveness score and a confidence band (match / review / mismatch), shown to the officer as separate signals.
 
-Models and licensing. Detection and recognition use InsightFace models run through ONNX Runtime on the local GPU or CPU. The InsightFace code is MIT, but the pretrained buffalo_l weights are licensed for non-commercial research only, and commercial use needs a separate license. The README should say so. It should also give the production path: retrain on permitted data using the MIT-licensed training code, or license the weights. Cite the models by name and version, for example "SCRFD-10GF + ArcFace R50, WebFace600K". Hosting the ONNX files on your own server is one source of verification (see the checksum step under "Making the sovereignty claim verifiable" below). The README should also link the InsightFace repository, MiniFASNet and the datasets you used for fine-tuning.
+## Backend integration
 
-Keeping data away from AWS
-State each of these as an enforced control:
+All face operations sit behind one interface. Only one implementation ships, and it is local.
 
-Remove the dependency. Delete boto3 and every Rekognition and S3 call from the codebase. Put face operations behind a FaceEngine interface with a single local implementation. Don't keep an AWS toggle, because the deck would then have to describe a path that sends data out.
+```python
+# backend/face_engine.py  (target design)
+import numpy as np
+from insightface.app import FaceAnalysis
 
-Local storage instead of S3. Use MinIO (S3-compatible, self-hosted) or encrypted local disk. Keep the same lifecycle rules: retention period, automatic deletion and access logs.
+class FaceEngine:
+    def __init__(self, model_root: str):
+        # model_root points to a pre-provisioned, checksum-verified local folder;
+        # nothing is downloaded at runtime
+        self.app = FaceAnalysis(name="buffalo_l", root=model_root,
+                                providers=["CUDAExecutionProvider", "CPUExecutionProvider"])
+        self.app.prepare(ctx_id=0, det_size=(640, 640))
 
-Offline model files. Weights are downloaded once during provisioning, then pinned by SHA-256 checksum. Nothing downloads at runtime. InsightFace pulls models automatically on first run, so set the model path explicitly and disable that behavior.
+    def embed(self, img_bgr):
+        faces = self.app.get(img_bgr)
+        if not faces:
+            return None
+        f = max(faces, key=lambda x: (x.bbox-x.bbox) * (x.bbox-x.bbox))
+        return f.normed_embedding, float(f.det_score)
 
-Network egress block. Run the inference containers on an internal Docker network with internal: true and a default-deny firewall. Allow traffic only between the application server, the database and the inference node. A call to rekognition.amazonaws.com should fail at the network level. This is stronger than "we don't call it."
+    def compare(self, doc_img, live_img):
+        a, b = self.embed(doc_img), self.embed(live_img)
+        if a is None or b is None:
+            return {"status": "no_face"}
+        return {"status": "ok", "similarity": float(np.dot(a, b))}
+```
 
-Encryption. Use TLS between services, and encrypt media and embeddings at rest with keys held on your own server. Raw embeddings count as biometric data and need the same retention and deletion as images.
+Liveness is a separate call that must pass before `compare` runs.
 
-Audit logging. Log every access to biometric data with the user, time and purpose. No frame or embedding should appear in application logs.
+## Models and licensing
 
+| Component | Model | Runtime | Licence note |
+|---|---|---|---|
+| Detector | SCRFD (InsightFace) | ONNX Runtime | InsightFace code is MIT |
+| Recognizer | ArcFace R50 (`buffalo_l`) | ONNX Runtime | Models trained on InsightFace's data are non-commercial research only; commercial use of `buffalo_l` requires a separate licence from InsightFace |
+| Liveness | InsightFace RGB liveness addon, or MiniFASNet | ONNX Runtime / PyTorch | Check the licence of the specific weights used |
 
+Production path: obtain a commercial licence for the weights, or retrain the recognizer on data we are permitted to use with the MIT-licensed training code.
+
+## Sovereignty controls (target design)
+
+- No cloud implementation of `FaceEngine` is shipped, and the `boto3` dependency is removed.
+- Model files are downloaded once during provisioning, pinned by SHA-256, and loaded from a fixed local path.
+- Inference containers run on an internal network with default-deny egress, so a call to `rekognition.amazonaws.com` fails at the network level.
+- Media and embeddings are encrypted at rest with keys held on our own servers, with the same retention and deletion rules as images.
+- Every access to biometric data is audit-logged. Frames and embeddings never appear in application logs.
+
+## Known limits
+
+Passive RGB liveness is weaker than depth or infrared sensing. Deployment should use a depth-capable camera or a challenge-response step. We report FAR/FRR at a fixed threshold on our own document-versus-live pairs, not published LFW numbers.
+
+## Credits
+
+Face detection, alignment and recognition build on [InsightFace](https://github.com/deepinsight/insightface) (SCRFD, ArcFace, RetinaFace) by Jia Guo, Jiankang Deng and contributors. Please cite their papers where used.
 
 # Cross Session Identity Intelligence | KEY INNOVATION
 <img width="1153" height="756" alt="Screenshot 2026-09-30 132447" src="https://github.com/user-attachments/assets/93571c14-f094-46aa-996d-c881b272e098" />
@@ -223,7 +277,7 @@ Geopol extends TALON from single-checkpoint verification into spatial and tempor
 
 
 
-# Sarvam 105B Reasoning Layer
+# Sarvam 105B Reasoning Layer Airtight Architecture and proposal
 
 Status. In the prototype, the chat endpoint calls Sarvam's hosted API with synthetic data only. The production design below runs the model on government-controlled hardware with zero external calls. Sarvam has open-sourced its 30B and 105B models. The 105B is a Mixture-of-Experts model with about 10.3B active parameters, published under Apache 2.0 on Hugging Face. So the "local deployment depends on the licence" caveat in your current table is outdated, and you can replace it with the licence name.
 
