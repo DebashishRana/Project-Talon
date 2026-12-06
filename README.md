@@ -165,13 +165,39 @@ If TALON is accepted for real-world deployment, the system will be further train
 
 # FACE VERIFICATION | MODULE 4
 <p align="center">
- <img width="260" height="260" alt="image" src="https://github.com/user-attachments/assets/e5bb12e7-ebfc-4b16-8771-e27964bdd4c4" />
 
 
 </p>
-TALON uses AWS Rekognition for the biometric verification step. The backend first normalizes the uploaded document image or PDF into a Rekognition-ready JPEG, then calls `DetectFaces` to locate the face in the document and crop the largest detected portrait. That cropped document face is then compared with the user’s live-captured face using Rekognition `CompareFaces`.
+Purpose. Module 4 detects the face on the document, captures the live face, checks that the live face is real, and compares the two. It does this entirely inside the checkpoint network. No image, face crop, embedding or score is sent to any cloud service.
 
-The service returns a similarity score, confidence value, bounding box data, and a `PASS` or `REVIEW` status based on the configured match threshold. This result is used as an identity-consistency signal alongside OCR, MRZ validation, classification, and forensic document checks.
+Pipeline (each stage writes its own result to the session evidence record):
+
+Quality gate. Reject frames that are blurry, occluded, too small or poorly lit. Ask the officer to recapture instead of guessing.
+
+Face detection and alignment. Run SCRFD (InsightFace buffalo_l) on both the document scan and the live frame. Align each face using its five landmarks.
+
+Liveness (presentation-attack detection). Run a MiniFASNet-based model on the live capture. If it fails, the session stops here and no comparison is run.
+
+Embedding and comparison. Extract 512-dimensional ArcFace embeddings from both faces and compute cosine similarity. Apply a threshold calibrated per document type.
+
+Output. Return a similarity score, a liveness score and a confidence band (match / review / mismatch). The officer sees them as separate signals.
+
+Models and licensing. Detection and recognition use InsightFace models run through ONNX Runtime on the local GPU or CPU. The InsightFace code is MIT, but the pretrained buffalo_l weights are licensed for non-commercial research only, and commercial use needs a separate license. The README should say so. It should also give the production path: retrain on permitted data using the MIT-licensed training code, or license the weights. Cite the models by name and version, for example "SCRFD-10GF + ArcFace R50, WebFace600K". Hosting the ONNX files on your own server is one source of verification (see the checksum step under "Making the sovereignty claim verifiable" below). The README should also link the InsightFace repository, MiniFASNet and the datasets you used for fine-tuning.
+
+Keeping data away from AWS
+State each of these as an enforced control:
+
+Remove the dependency. Delete boto3 and every Rekognition and S3 call from the codebase. Put face operations behind a FaceEngine interface with a single local implementation. Don't keep an AWS toggle, because the deck would then have to describe a path that sends data out.
+
+Local storage instead of S3. Use MinIO (S3-compatible, self-hosted) or encrypted local disk. Keep the same lifecycle rules: retention period, automatic deletion and access logs.
+
+Offline model files. Weights are downloaded once during provisioning, then pinned by SHA-256 checksum. Nothing downloads at runtime. InsightFace pulls models automatically on first run, so set the model path explicitly and disable that behavior.
+
+Network egress block. Run the inference containers on an internal Docker network with internal: true and a default-deny firewall. Allow traffic only between the application server, the database and the inference node. A call to rekognition.amazonaws.com should fail at the network level. This is stronger than "we don't call it."
+
+Encryption. Use TLS between services, and encrypt media and embeddings at rest with keys held on your own server. Raw embeddings count as biometric data and need the same retention and deletion as images.
+
+Audit logging. Log every access to biometric data with the user, time and purpose. No frame or embedding should appear in application logs.
 
 
 
