@@ -85,20 +85,8 @@ The system is designed as decision support. It does not replace an authorized of
 
 
 ### Runtime Components
+<img width="896" height="1087" alt="Gemini_Generated_Image_ocdecwocdecwocde" src="https://github.com/user-attachments/assets/8062cc08-ac66-41df-a7cd-68035d2eea53" />
 
-| Layer | Current implementation | Production direction |
-|---|---|---|
-| Frontend | React 18, Vite, MapLibre, React Flow, local session store | Authenticated officer console with central API state |
-| Backend | FastAPI, OCR/document processing, Rekognition integration, chat endpoint | Containerized backend with controlled network and secrets |
-| Classification | Aadhaar notebook/artifacts where available; passport runtime path uses HOG + scikit-learn RandomForest; passport research notebook uses Keras/TensorFlow CNN | Versioned model registry and repeatable training/evaluation jobs |
-| OCR | Tesseract OCR with PDF rasterization support through Poppler | OCR worker with queueing, retry, and document-quality scoring |
-| MRZ | Client-side MRZ parser for passport-style MRZ text | Backend MRZ worker with issuer rules and field contradiction checks |
-| Face comparison | AWS Rekognition DetectFaces and CompareFaces | Rekognition or approved sovereign biometric service behind backend only |
-| CSII | Synthetic demo graph layer | Authorized integrations with identity and travel-intelligence systems |
-| Geopol | Synthetic checkpoint map and travel trail | Event-backed checkpoint heatmaps and individual movement timelines |
-| Storage | Browser/local demo store and optional Azure Blob staging | S3/MinIO/NIC storage with encryption, object hashes, retention and legal hold |
-| Database | Separate MySQL schema package under `database/` | MySQL/PostgreSQL system of record integrated into backend |
-| Audit | Frontend hash-chained audit events for demo | Backend append-only hash-chained audit ledger with external anchoring |
 
 
 # OCR and PDF Rasterization and MRZ | MODULE 1 
@@ -150,6 +138,10 @@ Source: `models/Aadhar Classifier/Aadhar.ipynb'
 <img width="2172" height="724" alt="img4" src="https://github.com/user-attachments/assets/76466a66-87cd-4b18-b188-85d2f582d133" />
 
 # TAMPERING AND FORGERY DETECTION | MODULE 3 
+
+<img width="896" height="1122" alt="Gemini_Generated_Image_4zgd2l4zgd2l4zgd" src="https://github.com/user-attachments/assets/ae0c10e8-73a0-44e5-af62-2ae35db40fd8" />
+
+
 TALON proposes a specialized multi-model deep learning approach for document tampering detection instead of relying on a single generic forgery detector. The system is designed around four dedicated models, each focusing on a different class of manipulation: stamp tampering, material/physical document tampering, face or photograph tampering, and text tampering. Each model independently analyses the document for anomalies within its area of specialization, after which their outputs are combined to produce a more reliable overall tampering assessment. This ensemble-style approach allows TALON to detect both isolated modifications and complex forged documents where multiple elements may have been altered simultaneously, providing a stronger and more explainable basis for downstream risk analysis.
 ### Key Dataset utilized 
 • Multi-Country Passport Dataset
@@ -165,9 +157,10 @@ If TALON is accepted for real-world deployment, the system will be further train
 
 # FACE VERIFICATION | MODULE 4
 <p align="center">
-<src="https://github.com/deepinsight/insightface">
+
 <img width="1098" height="442" alt="image" src="https://github.com/user-attachments/assets/968ecb43-3db6-47a1-886f-4adcd7bc7105" />
-![Uploading image.png…]()
+<img width="1584" height="586" alt="Gemini_Generated_Image_7o5ogm7o5ogm7o5o" src="https://github.com/user-attachments/assets/3b4eb3a0-7fcf-466c-bfc8-241bbd390234" />
+
 
 **Status:** The face module is being migrated to a fully local, open-source engine built on [InsightFace](https://github.com/deepinsight/insightface). This section describes the target design. Update the status when the code lands.
 
