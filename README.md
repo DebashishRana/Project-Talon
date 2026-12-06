@@ -219,6 +219,8 @@ Geopol extends TALON from single-checkpoint verification into spatial and tempor
 
 
 <img width="1024" height="225" alt="image" src="https://github.com/user-attachments/assets/f6832e21-9198-4705-acbc-0818c8c2bb61" />
+<img width="1579" height="596" alt="Gemini_Generated_Image_y96uuwy96uuwy96u" src="https://github.com/user-attachments/assets/979c8d27-987c-4d66-a8d4-8da06abe7627" />
+
 
 
 # Sarvam 105B Reasoning Layer
