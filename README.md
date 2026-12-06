@@ -20,7 +20,7 @@
   <p><strong>Video timestamps are available in the YouTube description.</p>
 </div>
 
-## <b> You are not allowed to clone the repository and modify the application or fork without prior permission except for the SIH Judges ! </b>
+## <b> Only SIH judges can fork and clone the repository! </b>
 
 ## Table of Contents
 
