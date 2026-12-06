@@ -223,9 +223,41 @@ Geopol extends TALON from single-checkpoint verification into spatial and tempor
 
 # Sarvam 105B Reasoning Layer
 
-Sarvam 105B is planned as the private reasoning layer for officer questions, session summaries, and evidence-backed explanation. It should not be described as the module that verifies documents or makes border decisions. TALON retrieves structured evidence first, then the model explains that evidence in plain language.
-### The model does not receive database credentials, object-store credentials, or direct access to government systems. It receives a bounded evidence packet prepared by TALON. It explains why a case was flagged, what evidence supports the conclusion, and which items require officer review. It does not approve, reject, alter, or delete sessions.
+Status. In the prototype, the chat endpoint calls Sarvam's hosted API with synthetic data only. The production design below runs the model on government-controlled hardware with zero external calls. Sarvam has open-sourced its 30B and 105B models. The 105B is a Mixture-of-Experts model with about 10.3B active parameters, published under Apache 2.0 on Hugging Face. So the "local deployment depends on the licence" caveat in your current table is outdated, and you can replace it with the licence name.
 
+Role. The model explains evidence and never decides. It has no database credentials, no object-store access, and no tools that write anything.
+
+## Architecture (three zones):
+
+Application zone. FastAPI backend, MySQL and MinIO. Only the backend can read case data.
+
+Inference zone. A separate host runs vLLM or SGLang with Sarvam-105B and a local embedding model. It sits on an internal: true network with default-deny egress. The only allowed inbound connection is the backend, over mTLS.
+
+Officer zone. Browsers reach only the backend over TLS. They never reach the inference host.
+
+## Request flow:
+
+• The officer asks a question about a case.
+
+• The backend checks the officer's role and that case's access rights.
+
+• The backend retrieves only the authorised records from MySQL and from a local vector index (FAISS or pgvector). Embeddings come from a local multilingual model such as bge-m3.
+
+• The backend builds an evidence packet. It uses opaque record IDs, redacts what the question doesn't need (full Aadhaar numbers, raw biometrics, images and embeddings are never included), and states the question.
+
+• The model returns a structured response: summary, risk reasons, uncertainty, and the record IDs it cited.
+
+• The backend validates the output. Any cited ID not in the packet is rejected, and the response is labelled advisory.
+
+• The audit ledger stores the prompt metadata, retrieved record IDs, model version and a response reference.
+
+## Why this is airtight, as enforced controls:
+
+• No egress. The inference host cannot resolve or reach external addresses, so even compromised model-serving code cannot exfiltrate anything.
+
+• Offline weights. Download once during provisioning, pin by SHA-256, and run with HF_HUB_OFFLINE=1 and TRANSFORMERS_OFFLINE=1. Disable usage telemetry too (VLLM_NO_USAGE_STATS=1, DO_NOT_TRACK=1).
+
+.
 
 | Capability | TALON use |
 |---|---|
