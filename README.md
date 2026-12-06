@@ -81,7 +81,8 @@ The system is designed as decision support. It does not replace an authorized of
 
 ## Applicaition Workflow 
 
-<img width="1027" height="646" alt="Picture1" src="https://github.com/user-attachments/assets/aef80e5a-9e83-426e-8449-e9378d8b73c0" />
+<img width="1920" height="1080" alt="Blue Green Professional Flowchart Template Brainstorm" src="https://github.com/user-attachments/assets/c0e24fba-29ae-4faa-aabc-0c809c6de755" />
+
 
 
 ### Runtime Components
