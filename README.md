@@ -1,5 +1,6 @@
 <div align="center">
-  <img src="https://github.com/user-attachments/assets/080b07b8-3961-4e10-a05c-69262d7522ed" height="317" alt="image"  /> 
+ <img width="1584" height="396" alt="Untitled design" src="https://github.com/user-attachments/assets/b1a632ed-4bfe-4ba4-8d21-b6a99118bec3" />
+ 
 </div>
 
 <div align="center">
@@ -12,10 +13,7 @@
 <div align="center">
   <a href="https://youtu.be/Hxg2021K0fc">
     <img src="https://img.shields.io/badge/Watch%20App%20Demo-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch App Demo with Timestaps " />
-  </a>
-  <a href="https://www.notion.so/REPLACE_WITH_TALON_MODULE_DOCUMENTATION">
-    <img src="https://img.shields.io/badge/Module--Wise%20Documentation-000000?style=for-the-badge&logo=notion&logoColor=white" alt="Module-wise documentation" />
-  </a>
+  
   <br>
   <p><strong>Video timestamps are available in the YouTube description.</p>
 </div>
@@ -46,7 +44,7 @@
 - [Deep Learning Model Metrics](#deep-learning-models-metrices)
 - [Passport Classifier Benchmark](#passport-classifier--kerastensorflow-notebook-benchmark)
 - [Aadhaar Classifier Status](#aadhaar-classifier--notebook-and-runtime-status)
-- [OCR & MRZ Evaluation Plan](#ocr-mrz-evaluation)   ← add a `### OCR & MRZ Evaluation Plan` heading above the table in Module 1
+- [OCR & MRZ Evaluation Plan](#ocr-mrz-evaluation) 
 
 ### Architecture
 - [Data Model & Database Schema](#data-model-and-database-schema)
@@ -60,7 +58,7 @@
 - [Defence-in-Depth Security Model](#defence-in-depth-security-model)
 
 ### Database
-- [Database Overview](#database-overview)   ← rename the Database `## Overview` to `## Database Overview`
+- [Database Overview](#database-overview) 
 - [Database Design and Schema](#database-design)
 - [Database Tradeoff](#database-tradeoff)
 
@@ -266,12 +264,12 @@ Geopol extends TALON from single-checkpoint verification into spatial and tempor
 
 
 
+
+# Sarvam 105B Reasoning Layer Airtight Architecture and proposal
+
 <img width="1024" height="225" alt="image" src="https://github.com/user-attachments/assets/f6832e21-9198-4705-acbc-0818c8c2bb61" />
 <img width="1579" height="596" alt="Gemini_Generated_Image_y96uuwy96uuwy96u" src="https://github.com/user-attachments/assets/979c8d27-987c-4d66-a8d4-8da06abe7627" />
 
-
-
-# Sarvam 105B Reasoning Layer Airtight Architecture and proposal
 
 Status. In the prototype, the chat endpoint calls Sarvam's hosted API with synthetic data only. The production design below runs the model on government-controlled hardware with zero external calls. Sarvam has open-sourced its 30B and 105B models. The 105B is a Mixture-of-Experts model with about 10.3B active parameters, published under Apache 2.0 on Hugging Face. So the "local deployment depends on the licence" caveat in your current table is outdated, and you can replace it with the licence name.
 
