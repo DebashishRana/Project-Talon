@@ -30,39 +30,39 @@
 - [Runtime Components](#runtime-components)
 
 ### Key Innovations
-- [Cross-Session Identity Intelligence (CSII)](#csii)
-- [Geopol — Geospatial Intelligence](#geopol)
-- [Sarvam 105B Reasoning Layer](#sarvam-105b)
+- [Cross-Session Identity Intelligence (CSII)](#cross-session-identity-intelligence--key-innovation)
+- [Geopol — Geospatial Intelligence](#geopol--key-innovation)
+- [Sarvam 105B Reasoning Layer](#sarvam-105b-reasoning-layer-airtight-architecture-and-proposal)
 - [Tamper-Evident Audit Ledger](#tamper-evident-audit-ledger)
 
 ### Modules
-- [Module 1: OCR, PDF Rasterization & MRZ](#module-1-ocr)
-- [Module 2: Document Classifiers & Validators](#module-2-document-classifiers)
-- [Module 3: Tampering & Forgery Detection](#module-3-tampering)
-- [Module 4: Face Verification](#module-4-face-verification)
-- [Module 5: Government Integrations](#module-5-integrations)
+- [Module 1: OCR, PDF Rasterization & MRZ](#ocr-and-pdf-rasterization-and-mrz--module-1)
+- [Module 2: Document Classifiers & Validators](#document-classifiers-and-validators--module-2)
+- [Module 3: Tampering & Forgery Detection](#tampering-and-forgery-detection--module-3)
+- [Module 4: Face Verification](#face-verification--module-4)
+- [Module 5: Government Integrations](#integrations)
 
 ### Model Performance
-- [Deep Learning Model Metrics](#deep-learning-model-metrics)
-- [Passport Classifier Benchmark](#passport-classifier-benchmark)
-- [Aadhaar Classifier Status](#aadhaar-classifier-status)
-- [OCR & MRZ Evaluation Plan](#ocr-mrz-evaluation)
+- [Deep Learning Model Metrics](#deep-learning-models-metrices)
+- [Passport Classifier Benchmark](#passport-classifier--kerastensorflow-notebook-benchmark)
+- [Aadhaar Classifier Status](#aadhaar-classifier--notebook-and-runtime-status)
+- [OCR & MRZ Evaluation Plan](#ocr-mrz-evaluation)   ← add a `### OCR & MRZ Evaluation Plan` heading above the table in Module 1
 
 ### Architecture
-- [Data Model & Database Schema](#data-model-database-schema)
-- [Deployment & Security Direction](#deployment-security-direction)
+- [Data Model & Database Schema](#data-model-and-database-schema)
+- [Deployment & Security Direction](#deployment-and-security-direction)
 
 ### Security
-- [Security Practices](#security)
+- [Security Practices](#security-strategy)
 - [Implemented Security Measures](#implemented-security-measures)
 - [Proposed Production Security](#proposed-production-security)
-- [Blockchain / Distributed Audit Layer](#blockchain-distributed-audit-layer)
+- [Blockchain / Distributed Audit Layer](#blockchain--distributed-audit-layer)
 - [Defence-in-Depth Security Model](#defence-in-depth-security-model)
 
-### Database 
-- [Database overview](#overview)
-- [Database Design and Schema ](#database-design)
-- [Database Tradeoff](#database-tradeoffs) 
+### Database
+- [Database Overview](#database-overview)   ← rename the Database `## Overview` to `## Database Overview`
+- [Database Design and Schema](#database-design)
+- [Database Tradeoff](#database-tradeoff)
 
 ### Getting Started
 - [Repository Structure](#repository-structure)
@@ -79,7 +79,7 @@ TALON is an AI-assisted identity and travel-document screening platform for bord
 The system is designed as decision support. It does not replace an authorized officer, immigration database, passport authority, or legal verification process. TALON surfaces evidence, inconsistencies, confidence scores, and audit records so that a human reviewer can make faster and more consistent screening decisions.
 
 
-## Applicaition Workflow 
+## Application Workflow 
 
 <img width="1920" height="1080" alt="Blue Green Professional Flowchart Template Brainstorm" src="https://github.com/user-attachments/assets/c0e24fba-29ae-4faa-aabc-0c809c6de755" />
 
@@ -477,8 +477,7 @@ For local development, TALON runs as a Vite frontend and FastAPI backend. For a 
 | Application audit | TALON hash-chained audit ledger for officer actions and session events |
 | Retention | Fixed retention periods, legal hold support, verified deletion jobs |
 
-### Database 
-## Overview
+### Database Overview
 
 TALON includes a versioned MySQL 8.0 database package for storing screening cases, organizations, checkpoints, users, documents, live captures, OCR/MRZ results, validation and forensic findings, biometric checks, risk assessments, officer decisions, audit events, retention policies, legal holds, and verified purge records. The schema contains 30 core tables and is applied through ordered SQL migrations, with an additional authentication migration for user email, password-hash, and account-policy fields. The database is designed as an officer-assist system of record; it stores verification evidence and decisions but does not perform OCR, AI inference, biometric matching, or final border decisions itself.
 
