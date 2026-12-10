@@ -250,7 +250,68 @@ Face detection, alignment and recognition build on [InsightFace](https://github.
 # Cross Session Identity Intelligence | KEY INNOVATION
 <img width="1153" height="756" alt="Screenshot 2026-09-30 132447" src="https://github.com/user-attachments/assets/93571c14-f094-46aa-996d-c881b272e098" />
 
+**Definition.** Cross-Session Identity Intelligence (CSII) is TALON's identity-correlation layer. It links the evidence produced by separate verification sessions into a single identity graph, so that a document, a face reference, or a travel event seen at one checkpoint can be recognized when it reappears at another — possibly under a different name, in a different session, or months later.
 
+A single verification session answers one question: *is this document valid, and does the person presenting it match it?* CSII answers a different question: *has this evidence been seen before, and does this session belong to a pattern?*
+
+CSII is decision support, not a decision. It surfaces relationships and anomaly signals for an officer to interpret; it does not verify identity on its own authority, and it does not query any official database in the prototype.
+
+### Why per-session verification has a blind spot
+
+Every session is evaluated in isolation. OCR, MRZ validation, face comparison and risk scoring all judge one document against one presenter at one moment. That design is correct for its job, but it is structurally blind to repetition. A passport with a substituted photograph can still clear a single face comparison if the impostor is similar enough. The same document presented by two different people on two different days passes both sessions, because neither session knows the other exists.
+
+Forged and borrowed documents rarely fail on first presentation. They fail on repetition. CSII makes the repetition visible by treating sessions as related events rather than independent transactions.
+
+### What CSII correlates
+
+CSII builds relationships across the following entities:
+
+- **Face reference** — an opaque, session-independent reference produced by the face-verification module. It is not a raw image and not a reusable biometric hash; it exists to correlate sessions, not to reconstruct a face.
+- **Document identity** — document number, type, issuing authority and MRZ-derived fields, normalized so the same document is recognized across sessions and scan qualities.
+- **Aadhaar-style identity layer** — in the prototype, a synthetic stand-in for a national identity attribute set. In production, this would be an authorized identity-attribute source behind a consent and approval boundary.
+- **Travel events** — checkpoint check-in and check-out records attached to a session.
+- **Reused documents** — the same document reference appearing in sessions that should be unrelated.
+- **Multiple-identity patterns** — clusters in which more than one identity record shares a correlation signal.
+
+### Patterns CSII surfaces
+
+| Pattern | What it looks like | Why a single session cannot see it |
+|---|---|---|
+| Document re-use | The same document reference appears in two sessions with different holders | Each session sees only its own holder |
+| Identity hopping | One face reference appears under several names or document numbers | Each face comparison passes against its own document |
+| Face substitution | One identity record is associated with several face references | Each comparison is judged only against the document presented |
+| Shared-signal cluster | Multiple identity records linked by a shared document, identity attribute or travel route | Requires cross-session linkage to detect |
+| Route under a new identity | A new identity follows a travel pattern already seen under another identity | Route history lives outside any single session |
+
+### CSII, Geopol, and Verification Logs
+
+TALON separates three levels of analysis:
+
+- **Verification Logs** — transaction level. What happened in one session.
+- **CSII** — identity level. Which sessions belong to the same person or the same document.
+- **Geopol** — spatial and temporal level. How those identities and documents move across checkpoints.
+
+CSII output feeds Geopol, where identity-hopping appears as fragmented trails from one face reference under multiple names, and where CSII anomaly density is rendered as a map layer. CSII also contributes a CSII anomaly score to the risk assessment, which the officer sees alongside OCR quality, MRZ status, face match and tampering indicators.
+
+### Graph model (conceptual)
+
+CSII is stored as a graph rather than as a set of pairwise checks:
+
+- **Nodes:** Session, Document, FaceReference, IdentityRecord, TravelEvent, Checkpoint.
+- **Edges:** `Session → presented → Document`, `Session → matched_to → FaceReference`, `Document → claims → IdentityRecord`, `Session → occurred_at → Checkpoint`, `IdentityRecord → linked_to → IdentityRecord` (via a shared correlation signal).
+
+This structure is what allows CSII to answer multi-hop questions — for example, "which checkpoints has any identity sharing this document passed through?" — that a table of session rows cannot answer without a full scan and manual reconstruction.
+
+### Implementation status
+
+- **Synthetic only.** The prototype uses synthetic demo records. No Aadhaar, UIDAI, immigration, airport or NATGRID system is queried.
+- **Correlation without exposure.** CSII uses domain-separated HMAC tokens as correlation identifiers, so records can be linked without using raw identity fields as the correlation key.
+- **No biometric store.** No face image and no reusable face hash is stored. AWS Rekognition's `CompareFaces` returns similarity and bounding information, not a hash; TALON uses opaque evidence references instead.
+- **Architecture ready, integration not connected.** Production use would require authorized APIs from UIDAI, the passport authority, airport and immigration systems, and NATGRID-style intelligence sources, together with legal approval, consent handling, role-based access control, encrypted API communication, audit logging, data minimization and strict human oversight.
+
+### What CSII is not
+
+CSII is not a face-recognition database, not an automated watchlist match, and not an autonomous decision-maker. It does not approve, reject, flag or close a case. It produces a graph of relationships and an anomaly signal; the officer interprets them.
 
 
 # GEOPOL | KEY INNOVATION 
@@ -404,6 +465,8 @@ TALON is designed with a **security-first architecture** because it handles high
   - Periodic security review and revalidation.
 
 ---
+<a id="tamper-evident-audit-ledger"></a>
+# Tamper-Evident Audit Ledger
 
 ### Blockchain / Distributed Audit Layer
 
